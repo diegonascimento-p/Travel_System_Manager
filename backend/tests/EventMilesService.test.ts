@@ -33,16 +33,16 @@ function serviceWith(events: CalendarEvent[], baseAddress: string | null = "Home
   return { service, repository, profileService, distances, mileages };
 }
 
-const acme: CalendarEvent = { id: "a", name: "Client visit - Acme", date: "2024-03-15", location: "Acme HQ" };
+const acme: CalendarEvent = { id: "a", name: "Client visit - Acme", date: "2024-03-15", start: null, location: "Acme HQ" };
 
 describe("EventMilesService.getEventsForYear", () => {
   it("returns only events in the calendar year, oldest first", async () => {
     const { service, repository } = serviceWith([
-      { id: "a", name: "New Year's Eve", date: "2023-12-31", location: "Office" },
-      { id: "b", name: "Autumn", date: "2024-10-01", location: "Office" },
-      { id: "c", name: "First day", date: "2024-01-01", location: "Office" },
-      { id: "d", name: "Last day", date: "2024-12-31", location: "Office" },
-      { id: "e", name: "New Year", date: "2025-01-01", location: "Office" },
+      { id: "a", name: "New Year's Eve", date: "2023-12-31", start: null, location: "Office" },
+      { id: "b", name: "Autumn", date: "2024-10-01", start: null, location: "Office" },
+      { id: "c", name: "First day", date: "2024-01-01", start: null, location: "Office" },
+      { id: "d", name: "Last day", date: "2024-12-31", start: null, location: "Office" },
+      { id: "e", name: "New Year", date: "2025-01-01", start: null, location: "Office" },
     ]);
 
     const { events } = await service.getEventsForYear("token", 2024);
@@ -68,8 +68,8 @@ describe("EventMilesService.getEventsForYear", () => {
   it("calculates each event from its own location", async () => {
     const { service } = serviceWith([
       acme,
-      { id: "b", name: "Office", date: "2024-03-16", location: "Office" },
-      { id: "c", name: "Acme again", date: "2024-03-17", location: "Acme HQ" },
+      { id: "b", name: "Office", date: "2024-03-16", start: null, location: "Office" },
+      { id: "c", name: "Acme again", date: "2024-03-17", start: null, location: "Acme HQ" },
     ]);
 
     const { events } = await service.getEventsForYear("token", 2024);
@@ -105,7 +105,7 @@ describe("EventMilesService.getEventsForYear", () => {
   });
 
   it("recalculates when the event's location changes", async () => {
-    const events: CalendarEvent[] = [{ id: "b", name: "Office", date: "2024-03-16", location: "Office" }];
+    const events: CalendarEvent[] = [{ id: "b", name: "Office", date: "2024-03-16", start: null, location: "Office" }];
     const { service } = serviceWith(events);
     await service.getEventsForYear("token", 2024);
 
@@ -127,10 +127,10 @@ describe("EventMilesService.getEventsForYear", () => {
 
   it("leaves mileage empty for events without a location or whose location cannot be found, without failing the rest", async () => {
     const { service, distances, mileages } = serviceWith([
-      { id: "n", name: "No location", date: "2024-02-01", location: null },
-      { id: "e", name: "Empty location", date: "2024-02-02", location: "  " },
-      { id: "u", name: "Unknown place", date: "2024-02-03", location: "Atlantis" },
-      { id: "b", name: "Office", date: "2024-02-04", location: "Office" },
+      { id: "n", name: "No location", date: "2024-02-01", start: null, location: null },
+      { id: "e", name: "Empty location", date: "2024-02-02", start: null, location: "  " },
+      { id: "u", name: "Unknown place", date: "2024-02-03", start: null, location: "Atlantis" },
+      { id: "b", name: "Office", date: "2024-02-04", start: null, location: "Office" },
     ]);
 
     const { events } = await service.getEventsForYear("token", 2024);
