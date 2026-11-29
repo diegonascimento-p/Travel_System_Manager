@@ -1,4 +1,5 @@
 import { createApp, type AppDependencies } from "../src/app.js";
+import { SqliteEventBaseAddressRepository } from "../src/repositories/SqliteEventBaseAddressRepository.js";
 import { SqliteEventMileageRepository } from "../src/repositories/SqliteEventMileageRepository.js";
 import { SqliteUserProfileRepository } from "../src/repositories/SqliteUserProfileRepository.js";
 import { FakeDistanceCalculator, FakeGeocoder, FakeUserIdentityRepository, InMemoryEventRepository } from "./fakes.js";
@@ -16,6 +17,7 @@ export function testApp(overrides: Partial<AppDependencies> = {}) {
     userIdentityRepository: new FakeUserIdentityRepository(),
     userProfileRepository: new SqliteUserProfileRepository(db),
     eventMileageRepository: new SqliteEventMileageRepository(db),
+    eventBaseAddressRepository: new SqliteEventBaseAddressRepository(db),
     ...overrides,
   });
 }

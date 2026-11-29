@@ -5,6 +5,7 @@ import {
   FakeDistanceCalculator,
   FakeGeocoder,
   FakeUserIdentityRepository,
+  InMemoryEventBaseAddressRepository,
   InMemoryEventMileageRepository,
   InMemoryEventRepository,
   InMemoryUserProfileRepository,
@@ -29,8 +30,9 @@ function serviceWith(events: CalendarEvent[], baseAddress: string | null = "Home
     profiles,
     new FakeGeocoder({ "New Home": { latitude: 0, longitude: 0 } }),
   );
-  const service = new EventMilesService(repository, profileService, distances, mileages);
-  return { service, repository, profileService, distances, mileages };
+  const eventBaseAddresses = new InMemoryEventBaseAddressRepository();
+  const service = new EventMilesService(repository, profileService, distances, mileages, eventBaseAddresses);
+  return { service, repository, profileService, distances, mileages, eventBaseAddresses };
 }
 
 const acme: CalendarEvent = { id: "a", name: "Client visit - Acme", date: "2024-03-15", location: "Acme HQ" };
@@ -156,6 +158,6 @@ describe("EventMilesService.getEventsForYear", () => {
 
   it("returns an empty list for a year without events", async () => {
     const { service } = serviceWith([]);
-    await expect(service.getEventsForYear("token", 2022)).resolves.toEqual({ baseAddress: "Home", events: [] });
+    await expect(service.getEventsForYear("token", 2022)).resolves.toEqual({ baseAddress: "Home", baseAddresses: ["Home"], events: [] });
   });
 });
