@@ -5,6 +5,7 @@ const event = (overrides: Partial<EventWithMiles>): EventWithMiles => ({
   id: "id",
   name: "Event",
   date: "2024-01-01",
+  start: null,
   location: "Somewhere",
   distanceMeters: 1609.344,
   miles: 1,

@@ -5,7 +5,7 @@ import type { YearEvents } from "../models/event";
 import { Link } from "../router/navigation";
 import { defaultEventsServices } from "../services";
 import { formatMeters, totalDistance } from "../utils/distance";
-import { formatEventDate } from "../utils/format";
+import { formatEventStart } from "../utils/format";
 import { DownloadPdfControl } from "./DownloadPdfControl";
 
 interface Props {
@@ -60,7 +60,7 @@ export function EventsListScreen({ accessToken, services = defaultEventsServices
         <table>
           <thead>
             <tr>
-              <th>Date</th>
+              <th>Start</th>
               <th>Event</th>
               <th>Round trip</th>
             </tr>
@@ -68,7 +68,7 @@ export function EventsListScreen({ accessToken, services = defaultEventsServices
           <tbody>
             {state.events.map((event) => (
               <tr key={event.id}>
-                <td>{formatEventDate(event.date)}</td>
+                <td>{formatEventStart(event)}</td>
                 <td>{event.name}</td>
                 <td>{formatMeters(event.distanceMeters, unit)}</td>
               </tr>

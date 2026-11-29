@@ -4,6 +4,8 @@ export interface EventWithMiles {
   name: string;
   /** Local date of the event, YYYY-MM-DD. */
   date: string;
+  /** Start of the event as an ISO 8601 UTC timestamp; null for all-day events. */
+  start: string | null;
   location: string | null;
   /**
    * Round-trip driving meters (base address to location and back). Null without a base address,
