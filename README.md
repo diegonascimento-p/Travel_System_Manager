@@ -14,7 +14,13 @@ calculated with the free OpenStreetMap services (no Google Maps key or Google Cl
     in the `event_mileage` table, and recalculated when the base address or the event's location
     changes. Both are null when no base address is saved, the event has no location, or the location
     cannot be found or routed; when Nominatim or OSRM fails or times out nothing is saved and it is
-    retried on the next load.
+    retried on the next load. Each event is measured from its own base address when one was chosen
+    for it, otherwise from the saved one; the response also holds `baseAddresses`, the addresses an
+    event can be set to (the saved base address first, then every other address the user's events
+    were set to or measured from).
+  - `PUT /api/events/:eventId/base-address` (`{ "baseAddress": "..." | null }`) – sets the base address
+    of that event only (stored in `event_base_addresses`); it must be one of `baseAddresses` (400
+    otherwise). `null` clears it so the event uses the saved base address again.
   - `GET /api/settings`, `PUT /api/settings` (`{ "baseAddress": "...", "distanceUnit": "miles" | "kilometers" }`)
     – the settings saved on the user's profile, keyed by their Google account. The base address is
     checked with Nominatim and rejected (400) when it cannot be found; an empty value clears it. The distance unit defaults to `miles`
@@ -29,7 +35,7 @@ calculated with the free OpenStreetMap services (no Google Maps key or Google Cl
 - `frontend/` – React + Vite app with a sidebar layout styled after the Lovable HireFlow
   template: a dashboard (this month's miles and the 5 most recent trips), a trips list and an
   add/edit trip form. The "Calendar events" screen signs in with Google, lists this year's
-  events and lets you download a PDF of miles traveled per event for any year from 1900 to
+  events, each with its own "Base address" dropdown (defaulting to the saved base address), and lets you download a PDF of miles traveled per event for any year from 1900 to
   today. The PDF is generated in the browser.
   The "Settings" screen holds the "Base address" the miles are measured from and the "Distance
   unit" (Miles or Kilometers, Miles by default) saved on the Google account's profile; every

@@ -14,6 +14,7 @@ describe("runMigrations", () => {
       "002_create_user_profiles.sql",
       "003_create_event_mileage.sql",
       "004_add_distance_unit_to_user_profiles.sql",
+      "005_create_event_base_addresses.sql",
     ]);
     expect(runMigrations(db)).toEqual([]);
 
@@ -23,6 +24,8 @@ describe("runMigrations", () => {
     expect(profileColumns).toEqual(["google_user_id", "base_address", "created_at", "updated_at", "distance_unit"]);
     const mileageColumns = db.prepare("PRAGMA table_info(event_mileage)").all().map((c) => c.name);
     expect(mileageColumns).toEqual(["google_user_id", "event_id", "base_address", "location", "distance_meters", "calculated_at"]);
+    const eventBaseColumns = db.prepare("PRAGMA table_info(event_base_addresses)").all().map((c) => c.name);
+    expect(eventBaseColumns).toEqual(["google_user_id", "event_id", "base_address", "updated_at"]);
   });
 
   it("defaults a profile's distance unit to miles and accepts only miles or kilometers", () => {

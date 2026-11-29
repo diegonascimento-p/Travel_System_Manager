@@ -3,6 +3,7 @@ import { openDatabase } from "./db/database.js";
 import { runMigrations } from "./db/migrate.js";
 import { GoogleCalendarEventRepository } from "./repositories/GoogleCalendarEventRepository.js";
 import { GoogleCalendarUserIdentityRepository } from "./repositories/GoogleCalendarUserIdentityRepository.js";
+import { SqliteEventBaseAddressRepository } from "./repositories/SqliteEventBaseAddressRepository.js";
 import { SqliteEventMileageRepository } from "./repositories/SqliteEventMileageRepository.js";
 import { SqliteTripRepository } from "./repositories/SqliteTripRepository.js";
 import { SqliteUserProfileRepository } from "./repositories/SqliteUserProfileRepository.js";
@@ -22,6 +23,7 @@ const app = createApp({
   userIdentityRepository: new GoogleCalendarUserIdentityRepository(),
   userProfileRepository: new SqliteUserProfileRepository(db),
   eventMileageRepository: new SqliteEventMileageRepository(db),
+  eventBaseAddressRepository: new SqliteEventBaseAddressRepository(db),
 });
 
 app.listen(port, () => {

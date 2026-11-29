@@ -6,16 +6,21 @@ import { EventsListScreen } from "./EventsListScreen";
 
 const eventsByYear: Record<number, EventWithMiles[]> = {
   2024: [
-    { id: "a", name: "Client visit - Acme", date: "2024-03-15", start: null, location: "Acme HQ", distanceMeters: 67_592, miles: 42 },
-    { id: "b", name: "Workshop", date: "2024-06-01", start: null, location: "Hall", distanceMeters: 12_070, miles: 7.5 },
-    { id: "c", name: "Review", date: "2024-12-31", start: null, location: "Office", distanceMeters: 4_828, miles: 3 },
+    { id: "a", name: "Client visit - Acme", date: "2024-03-15", start: null, location: "Acme HQ", baseAddress: "Home", distanceMeters: 67_592, miles: 42 },
+    { id: "b", name: "Workshop", date: "2024-06-01", start: null, location: "Hall", baseAddress: "Home", distanceMeters: 12_070, miles: 7.5 },
+    { id: "c", name: "Review", date: "2024-12-31", start: null, location: "Office", baseAddress: "Home", distanceMeters: 4_828, miles: 3 },
   ],
 };
 
 function makeServices(overrides: Partial<EventsServices> = {}) {
   return {
-    fetchEventsForYear: vi.fn(async (year: number) => ({ baseAddress: "Home" as string | null, events: eventsByYear[year] ?? [] })),
+    fetchEventsForYear: vi.fn(async (year: number) => ({
+      baseAddress: "Home" as string | null,
+      baseAddresses: ["Home", "Office"],
+      events: eventsByYear[year] ?? [],
+    })),
     downloadEventsPdf: vi.fn(async () => {}),
+    saveEventBaseAddress: vi.fn(async () => {}),
     ...overrides,
   };
 }
@@ -82,12 +87,13 @@ describe("EventsListScreen", () => {
     expect(services.downloadEventsPdf).not.toHaveBeenCalled();
   });
 
-  function renderCurrentYear(events: Omit<EventWithMiles, "date" | "start">[], unit?: "miles" | "kilometers") {
+  function renderCurrentYear(events: Omit<EventWithMiles, "date" | "start" | "baseAddress">[], unit?: "miles" | "kilometers") {
     const year = new Date().getFullYear();
     const services = makeServices({
       fetchEventsForYear: vi.fn(async () => ({
         baseAddress: "Home" as string | null,
-        events: events.map((event, i) => ({ ...event, date: `${year}-03-${String(i + 10)}`, start: null })),
+        baseAddresses: ["Home"],
+        events: events.map((event, i) => ({ baseAddress: "Home", ...event, date: `${year}-03-${String(i + 10)}`, start: null })),
       })),
     });
     render(<EventsListScreen accessToken="token" services={services} unit={unit} />);
@@ -114,10 +120,11 @@ describe("EventsListScreen", () => {
     const services = makeServices({
       fetchEventsForYear: vi.fn(async () => ({
         baseAddress: "Home" as string | null,
+        baseAddresses: ["Home"],
         events: [
-          { id: "m", name: "Morning", date: `${year}-03-05`, start: at(3, 5, 9, 5).toISOString(), location: null, distanceMeters: null, miles: null },
-          { id: "a", name: "Afternoon", date: `${year}-03-06`, start: at(3, 6, 14, 45).toISOString(), location: null, distanceMeters: null, miles: null },
-          { id: "d", name: "All day", date: `${year}-03-07`, start: null, location: null, distanceMeters: null, miles: null },
+          { id: "m", name: "Morning", date: `${year}-03-05`, start: at(3, 5, 9, 5).toISOString(), location: null, baseAddress: "Home", distanceMeters: null, miles: null },
+          { id: "a", name: "Afternoon", date: `${year}-03-06`, start: at(3, 6, 14, 45).toISOString(), location: null, baseAddress: "Home", distanceMeters: null, miles: null },
+          { id: "d", name: "All day", date: `${year}-03-07`, start: null, location: null, baseAddress: "Home", distanceMeters: null, miles: null },
         ],
       })),
     });
@@ -205,13 +212,93 @@ describe("EventsListScreen", () => {
 
   it("says which base address the miles are measured from", async () => {
     render(<EventsListScreen accessToken="token" services={makeServices()} />);
-    expect(await screen.findByText("Miles from Home.")).toBeInTheDocument();
+    expect(await screen.findByText("Miles from Home unless another base address is chosen for an event.")).toBeInTheDocument();
   });
 
   it("asks for a base address when none is saved", async () => {
-    const services = makeServices({ fetchEventsForYear: vi.fn(async () => ({ baseAddress: null, events: [] })) });
+    const services = makeServices({ fetchEventsForYear: vi.fn(async () => ({ baseAddress: null, baseAddresses: [], events: [] })) });
     render(<EventsListScreen accessToken="token" services={services} />);
 
     expect(await screen.findByRole("link", { name: "Set your base address" })).toHaveAttribute("href", "/settings");
+  });
+
+  describe("base address per event", () => {
+    const year = new Date().getFullYear();
+    const rows = (): EventWithMiles[] => [
+      { id: "a", name: "Visit A", date: `${year}-03-10`, start: null, location: "Acme HQ", baseAddress: "Home", distanceMeters: 16_093.44, miles: 10 },
+      { id: "b", name: "Visit B", date: `${year}-03-11`, start: null, location: "Acme HQ", baseAddress: "Home", distanceMeters: 16_093.44, miles: 10 },
+    ];
+
+    /** A fake backend that stores each event's base address and returns it on the next load. */
+    function servicesWithStore(saveFails = false) {
+      const saved = new Map<string, string>();
+      return makeServices({
+        fetchEventsForYear: vi.fn(async () => ({
+          baseAddress: "Home" as string | null,
+          baseAddresses: ["Home", "Office"],
+          events: rows().map((event) => ({ ...event, baseAddress: saved.get(event.id) ?? event.baseAddress })),
+        })),
+        saveEventBaseAddress: vi.fn(async (eventId: string, baseAddress: string) => {
+          if (saveFails) throw new Error("status 502");
+          saved.set(eventId, baseAddress);
+        }),
+      });
+    }
+
+    const dropdown = (name: string) => screen.getByRole("combobox", { name: `Base address for ${name}` });
+
+    it("shows a base address dropdown on every event row with the available addresses", async () => {
+      render(<EventsListScreen accessToken="token" services={servicesWithStore()} />);
+      await screen.findByText("Visit A");
+
+      for (const name of ["Visit A", "Visit B"]) {
+        expect(rowOf(name)).toContainElement(dropdown(name));
+        expect(dropdown(name)).toHaveValue("Home");
+      }
+      expect([...dropdown("Visit A").querySelectorAll("option")].map((o) => o.textContent)).toEqual(["Home", "Office"]);
+    });
+
+    it("sets the base address of the chosen event only and keeps it after reloading", async () => {
+      const services = servicesWithStore();
+      const { unmount } = render(<EventsListScreen accessToken="token" services={services} />);
+      await screen.findByText("Visit A");
+
+      await userEvent.selectOptions(dropdown("Visit A"), "Office");
+
+      expect(services.saveEventBaseAddress).toHaveBeenCalledWith("a", "Office", "token");
+      expect(dropdown("Visit A")).toHaveValue("Office");
+      expect(dropdown("Visit B")).toHaveValue("Home");
+      await waitFor(() => expect(services.fetchEventsForYear).toHaveBeenCalledTimes(2));
+
+      unmount();
+      render(<EventsListScreen accessToken="token" services={services} />);
+      await screen.findByText("Visit A");
+      expect(dropdown("Visit A")).toHaveValue("Office");
+      expect(dropdown("Visit B")).toHaveValue("Home");
+    });
+
+    it("explains when the base address could not be saved and shows the saved one again", async () => {
+      render(<EventsListScreen accessToken="token" services={servicesWithStore(true)} />);
+      await screen.findByText("Visit A");
+
+      await userEvent.selectOptions(dropdown("Visit A"), "Office");
+
+      expect(await screen.findByRole("alert")).toHaveTextContent("Could not save the base address");
+      await waitFor(() => expect(dropdown("Visit A")).toHaveValue("Home"));
+    });
+
+    it("shows a placeholder when an event has no base address yet", async () => {
+      const services = makeServices({
+        fetchEventsForYear: vi.fn(async () => ({
+          baseAddress: null,
+          baseAddresses: ["Office"],
+          events: rows().map((event) => ({ ...event, baseAddress: null })),
+        })),
+      });
+      render(<EventsListScreen accessToken="token" services={services} />);
+      await screen.findByText("Visit A");
+
+      expect(dropdown("Visit A")).toHaveDisplayValue("Choose a base address");
+    });
   });
 });
