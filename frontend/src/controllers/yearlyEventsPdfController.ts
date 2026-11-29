@@ -5,6 +5,8 @@ import { buildEventsReport, type EventsReport } from "../pdf/eventsReport";
 export interface EventsServices {
   fetchEventsForYear(year: number, accessToken: string): Promise<YearEvents>;
   downloadEventsPdf(report: EventsReport): Promise<void>;
+  /** Sets the base address of a single event. */
+  saveEventBaseAddress(eventId: string, baseAddress: string, accessToken: string): Promise<void>;
 }
 
 export type PdfDownloadResult = "downloaded" | "empty";
