@@ -1,6 +1,7 @@
 import type { CalendarEvent, Coordinates } from "../src/models/Event.js";
 import type { EventRepository } from "../src/repositories/EventRepository.js";
 import type { EventMileage } from "../src/models/EventMileage.js";
+import type { EventBaseAddressRepository } from "../src/repositories/EventBaseAddressRepository.js";
 import type { EventMileageRepository } from "../src/repositories/EventMileageRepository.js";
 import type { UserProfile } from "../src/models/UserProfile.js";
 import type { UserIdentityRepository } from "../src/repositories/UserIdentityRepository.js";
@@ -101,5 +102,30 @@ export class InMemoryUserProfileRepository implements UserProfileRepository {
   async save(userId: string, profile: UserProfile): Promise<UserProfile> {
     this.profiles.set(userId, { ...profile });
     return { ...profile };
+  }
+}
+
+export class InMemoryEventBaseAddressRepository implements EventBaseAddressRepository {
+  readonly saved = new Map<string, string>();
+  /** Addresses used by earlier mileage calculations, as the event_mileage table would report them. */
+  readonly measuredFrom: string[] = [];
+
+  async findByEventIds(userId: string, eventIds: string[]): Promise<Map<string, string>> {
+    const found = new Map<string, string>();
+    for (const id of eventIds) {
+      const address = this.saved.get(`${userId}/${id}`);
+      if (address !== undefined) found.set(id, address);
+    }
+    return found;
+  }
+
+  async save(userId: string, eventId: string, baseAddress: string | null): Promise<void> {
+    if (baseAddress === null) this.saved.delete(`${userId}/${eventId}`);
+    else this.saved.set(`${userId}/${eventId}`, baseAddress);
+  }
+
+  async findUsedAddresses(userId: string): Promise<string[]> {
+    const own = [...this.saved].filter(([key]) => key.startsWith(`${userId}/`)).map(([, address]) => address);
+    return [...new Set([...own, ...this.measuredFrom])].sort();
   }
 }

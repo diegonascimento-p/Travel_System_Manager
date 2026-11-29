@@ -21,6 +21,11 @@ export interface EventWithMiles {
   date: string;
   location: string | null;
   /**
+   * The base address the event is measured from: the one chosen for this event, or else the user's
+   * saved base address. Null when neither is set.
+   */
+  baseAddress: string | null;
+  /**
    * Round-trip driving meters: base address to the event location plus the location back to the
    * base address. Null when there is no base address, the event has no location, or OpenStreetMap
    * cannot find or route to it.

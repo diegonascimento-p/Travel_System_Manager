@@ -1,15 +1,19 @@
 import type { CalendarEvent, EventWithMiles } from "../models/Event.js";
 import type { EventMileage } from "../models/EventMileage.js";
+import type { EventBaseAddressRepository } from "../repositories/EventBaseAddressRepository.js";
 import type { EventMileageRepository } from "../repositories/EventMileageRepository.js";
 import type { EventRepository } from "../repositories/EventRepository.js";
+import { baseAddressOptions, effectiveBaseAddress } from "./baseAddressOptions.js";
 import { isInYear, yearBounds } from "./calendarYear.js";
 import type { DistanceCalculator } from "./DistanceCalculator.js";
 import { metersToMiles, roundTripMeters } from "./roundTrip.js";
 import type { UserProfileService } from "./UserProfileService.js";
 
 export interface EventsForYear {
-  /** The base address the miles were measured from; null when the user has not saved one. */
+  /** The profile's base address, used by events without their own; null when the user has not saved one. */
   baseAddress: string | null;
+  /** The base addresses an event can be set to, the profile's first. */
+  baseAddresses: string[];
   events: EventWithMiles[];
 }
 
@@ -21,12 +25,14 @@ export class EventMilesService {
     private readonly profiles: UserProfileService,
     private readonly distances: DistanceCalculator,
     private readonly mileages: EventMileageRepository,
+    private readonly eventBaseAddresses: EventBaseAddressRepository,
   ) {}
 
   /**
    * Returns every event in the calendar year, oldest first, with the round-trip driving distance
-   * between the user's saved base address and the event's location. Distances are calculated once
-   * and saved with the event; they are recalculated when the base address or the location changes.
+   * between the event's base address (its own choice, or else the user's saved one) and its location.
+   * Distances are calculated once and saved with the event; they are recalculated when the base
+   * address or the location changes.
    */
   async getEventsForYear(accessToken: string, year: number): Promise<EventsForYear> {
     const { from, to } = yearBounds(year);
@@ -35,11 +41,32 @@ export class EventMilesService {
       this.profiles.getUserProfile(accessToken),
     ]);
     const inYear = events.filter((event) => isInYear(event.date, year)).sort(byDate);
-    const meters = profile.baseAddress === null ? new Map() : await this.mileageFor(userId, profile.baseAddress, inYear);
+    const [chosen, used] = await Promise.all([
+      this.eventBaseAddresses.findByEventIds(userId, inYear.map((event) => event.id)),
+      this.eventBaseAddresses.findUsedAddresses(userId),
+    ]);
+    const baseOf = (event: CalendarEvent) => effectiveBaseAddress(chosen.get(event.id), profile.baseAddress);
+    const meters = await this.mileageByBaseAddress(userId, inYear, baseOf);
     return {
       baseAddress: profile.baseAddress,
-      events: inYear.map((event) => withDistance(event, meters.get(event.id) ?? null)),
+      baseAddresses: baseAddressOptions(profile.baseAddress, used),
+      events: inYear.map((event) => withDistance(event, baseOf(event), meters.get(event.id) ?? null)),
     };
+  }
+
+  /** Round-trip meters per event id, calculated separately for each group of events sharing a base address. */
+  private async mileageByBaseAddress(
+    userId: string,
+    events: CalendarEvent[],
+    baseOf: (event: CalendarEvent) => string | null,
+  ): Promise<Map<string, number | null>> {
+    const groups = new Map<string, CalendarEvent[]>();
+    for (const event of events) {
+      const base = baseOf(event);
+      if (base !== null) groups.set(base, [...(groups.get(base) ?? []), event]);
+    }
+    const results = await Promise.all([...groups].map(([base, group]) => this.mileageFor(userId, base, group)));
+    return new Map(results.flatMap((result) => [...result]));
   }
 
   /** Round-trip meters per event id, from saved mileage or calculated and saved now. */
@@ -84,9 +111,10 @@ function isCurrent(saved: EventMileage | undefined, baseAddress: string, locatio
   return saved !== undefined && saved.baseAddress === baseAddress && saved.location === location;
 }
 
-function withDistance(event: CalendarEvent, meters: number | null): EventWithMiles {
+function withDistance(event: CalendarEvent, baseAddress: string | null, meters: number | null): EventWithMiles {
   return {
     ...event,
+    baseAddress,
     distanceMeters: meters,
     miles: meters === null ? null : metersToMiles(meters),
   };
