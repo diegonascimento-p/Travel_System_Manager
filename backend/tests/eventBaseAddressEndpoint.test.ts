@@ -9,8 +9,8 @@ const auth = ["Authorization", "Bearer token"] as const;
 async function appWithTwoBaseAddresses() {
   const app = testApp({
     eventRepository: new InMemoryEventRepository([
-      { id: "a", name: "Client visit", date: "2024-03-15", location: "Acme HQ" },
-      { id: "c", name: "Review", date: "2024-09-20", location: "Acme HQ" },
+      { id: "a", name: "Client visit", date: "2024-03-15", start: null, location: "Acme HQ" },
+      { id: "c", name: "Review", date: "2024-09-20", start: null, location: "Acme HQ" },
     ]),
     geocoder: new FakeGeocoder({ Home: { latitude: 0, longitude: 0 }, Office: { latitude: 1, longitude: 1 } }),
     distanceCalculator: new FakeDistanceCalculator(symmetric(["Home", "Acme HQ", 10_000], ["Office", "Acme HQ", 3_000])),

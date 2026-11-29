@@ -38,7 +38,7 @@ function fakeOpenStreetMap() {
 function appWith(fetchFn: typeof fetch, db = migratedDatabase()) {
   return testApp({
     ...createMapServices({}, fetchFn),
-    eventRepository: new InMemoryEventRepository([{ id: "a", name: "Client visit", date: "2024-03-15", location: "Acme HQ" }]),
+    eventRepository: new InMemoryEventRepository([{ id: "a", name: "Client visit", date: "2024-03-15", start: null, location: "Acme HQ" }]),
     userProfileRepository: new SqliteUserProfileRepository(db),
     eventMileageRepository: new SqliteEventMileageRepository(db),
   });

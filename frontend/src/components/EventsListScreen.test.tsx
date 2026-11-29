@@ -6,9 +6,9 @@ import { EventsListScreen } from "./EventsListScreen";
 
 const eventsByYear: Record<number, EventWithMiles[]> = {
   2024: [
-    { id: "a", name: "Client visit - Acme", date: "2024-03-15", location: "Acme HQ", baseAddress: "Home", distanceMeters: 67_592, miles: 42 },
-    { id: "b", name: "Workshop", date: "2024-06-01", location: "Hall", baseAddress: "Home", distanceMeters: 12_070, miles: 7.5 },
-    { id: "c", name: "Review", date: "2024-12-31", location: "Office", baseAddress: "Home", distanceMeters: 4_828, miles: 3 },
+    { id: "a", name: "Client visit - Acme", date: "2024-03-15", start: null, location: "Acme HQ", baseAddress: "Home", distanceMeters: 67_592, miles: 42 },
+    { id: "b", name: "Workshop", date: "2024-06-01", start: null, location: "Hall", baseAddress: "Home", distanceMeters: 12_070, miles: 7.5 },
+    { id: "c", name: "Review", date: "2024-12-31", start: null, location: "Office", baseAddress: "Home", distanceMeters: 4_828, miles: 3 },
   ],
 };
 
@@ -87,13 +87,13 @@ describe("EventsListScreen", () => {
     expect(services.downloadEventsPdf).not.toHaveBeenCalled();
   });
 
-  function renderCurrentYear(events: Omit<EventWithMiles, "date" | "baseAddress">[], unit?: "miles" | "kilometers") {
+  function renderCurrentYear(events: Omit<EventWithMiles, "date" | "start" | "baseAddress">[], unit?: "miles" | "kilometers") {
     const year = new Date().getFullYear();
     const services = makeServices({
       fetchEventsForYear: vi.fn(async () => ({
         baseAddress: "Home" as string | null,
         baseAddresses: ["Home"],
-        events: events.map((event, i) => ({ baseAddress: "Home", ...event, date: `${year}-03-${String(i + 10)}` })),
+        events: events.map((event, i) => ({ baseAddress: "Home", ...event, date: `${year}-03-${String(i + 10)}`, start: null })),
       })),
     });
     render(<EventsListScreen accessToken="token" services={services} unit={unit} />);
@@ -109,9 +109,33 @@ describe("EventsListScreen", () => {
     ]);
 
     expect(await screen.findByText("Client visit - Acme")).toBeInTheDocument();
-    expect(screen.getByText(`10 March ${year}`)).toBeInTheDocument();
+    expect(screen.getByText(`10/03/${year}`)).toBeInTheDocument();
     expect(rowOf("Client visit - Acme")).toHaveTextContent("10.0 mi");
     expect(rowOf("Office")).toHaveTextContent("2.0 mi");
+  });
+
+  it("shows each event's start as DD/MM/YYYY HH:mm in 24-hour time in the user's local time zone", async () => {
+    const year = new Date().getFullYear();
+    const at = (month: number, day: number, hours: number, minutes: number) => new Date(year, month - 1, day, hours, minutes);
+    const services = makeServices({
+      fetchEventsForYear: vi.fn(async () => ({
+        baseAddress: "Home" as string | null,
+        baseAddresses: ["Home"],
+        events: [
+          { id: "m", name: "Morning", date: `${year}-03-05`, start: at(3, 5, 9, 5).toISOString(), location: null, baseAddress: "Home", distanceMeters: null, miles: null },
+          { id: "a", name: "Afternoon", date: `${year}-03-06`, start: at(3, 6, 14, 45).toISOString(), location: null, baseAddress: "Home", distanceMeters: null, miles: null },
+          { id: "d", name: "All day", date: `${year}-03-07`, start: null, location: null, baseAddress: "Home", distanceMeters: null, miles: null },
+        ],
+      })),
+    });
+    render(<EventsListScreen accessToken="token" services={services} />);
+
+    await screen.findByText("Morning");
+    expect(screen.getByRole("columnheader", { name: "Start" })).toBeInTheDocument();
+    expect(rowOf("Morning")).toHaveTextContent(`05/03/${year} 09:05`);
+    expect(rowOf("Afternoon")).toHaveTextContent(`06/03/${year} 14:45`);
+    expect(rowOf("Afternoon")).not.toHaveTextContent("PM");
+    expect(rowOf("All day")).toHaveTextContent(`07/03/${year}`);
   });
 
   it("shows the distance in miles when the unit setting is miles", async () => {
@@ -201,8 +225,8 @@ describe("EventsListScreen", () => {
   describe("base address per event", () => {
     const year = new Date().getFullYear();
     const rows = (): EventWithMiles[] => [
-      { id: "a", name: "Visit A", date: `${year}-03-10`, location: "Acme HQ", baseAddress: "Home", distanceMeters: 16_093.44, miles: 10 },
-      { id: "b", name: "Visit B", date: `${year}-03-11`, location: "Acme HQ", baseAddress: "Home", distanceMeters: 16_093.44, miles: 10 },
+      { id: "a", name: "Visit A", date: `${year}-03-10`, start: null, location: "Acme HQ", baseAddress: "Home", distanceMeters: 16_093.44, miles: 10 },
+      { id: "b", name: "Visit B", date: `${year}-03-11`, start: null, location: "Acme HQ", baseAddress: "Home", distanceMeters: 16_093.44, miles: 10 },
     ];
 
     /** A fake backend that stores each event's base address and returns it on the next load. */

@@ -10,6 +10,11 @@ export interface CalendarEvent {
   name: string;
   /** Local start date of the event in the calendar, formatted YYYY-MM-DD. */
   date: string;
+  /**
+   * Start instant of a timed event as an ISO 8601 UTC timestamp (YYYY-MM-DDTHH:mm:ss.sssZ), so clients can
+   * show it in their own time zone. Null for all-day events, which have no start time.
+   */
+  start: string | null;
   /** Free-text location (destination) of the event, if any. */
   location: string | null;
 }
@@ -19,6 +24,8 @@ export interface EventWithMiles {
   id: string;
   name: string;
   date: string;
+  /** ISO 8601 UTC start timestamp; null for all-day events. */
+  start: string | null;
   location: string | null;
   /**
    * The base address the event is measured from: the one chosen for this event, or else the user's

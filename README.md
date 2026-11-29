@@ -7,8 +7,9 @@ calculated with the free OpenStreetMap services (no Google Maps key or Google Cl
 ## Structure
 
 - `backend/` – TypeScript + Express API (Google access token in the `Authorization: Bearer` header):
-  - `GET /api/events?year=YYYY` – the year's Google Calendar events with `distanceMeters` (and
-    `miles`), the round-trip driving distance from the user's base address to the event's location
+  - `GET /api/events?year=YYYY` – the year's Google Calendar events with their `date` (YYYY-MM-DD),
+    `start` (ISO 8601 UTC timestamp such as `2024-03-15T14:30:00.000Z`; null for all-day events),
+    `distanceMeters` (and `miles`), the round-trip driving distance from the user's base address to the event's location
     and back (two OSRM driving legs between the Nominatim coordinates of both addresses). It is calculated when the events are loaded, saved
     in the `event_mileage` table, and recalculated when the base address or the event's location
     changes. Both are null when no base address is saved, the event has no location, or the location

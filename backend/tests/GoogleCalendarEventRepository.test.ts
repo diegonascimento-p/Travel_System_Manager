@@ -8,6 +8,26 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 describe("GoogleCalendarEventRepository", () => {
+  it("returns the start time of timed events as a UTC timestamp, not only the date", async () => {
+    const fetchFn = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      json({
+        items: [
+          { id: "utc", start: { dateTime: "2024-03-15T14:30:00Z" } },
+          { id: "offset", start: { dateTime: "2024-03-15T20:30:00-03:00" } },
+          { id: "all-day", start: { date: "2024-03-16" } },
+        ],
+      }),
+    );
+
+    const events = await new GoogleCalendarEventRepository(fetchFn).findByDateRange("token", "2024-01-01", "2024-12-31");
+
+    expect(events.map(({ id, date, start }) => ({ id, date, start }))).toEqual([
+      { id: "utc", date: "2024-03-15", start: "2024-03-15T14:30:00.000Z" },
+      { id: "offset", date: "2024-03-15", start: "2024-03-15T23:30:00.000Z" },
+      { id: "all-day", date: "2024-03-16", start: null },
+    ]);
+  });
+
   it("maps Google events, follows pages and skips cancelled events", async () => {
     const fetchFn = vi
       .fn<typeof fetch>()
@@ -29,8 +49,8 @@ describe("GoogleCalendarEventRepository", () => {
     );
 
     expect(events).toEqual([
-      { id: "1", name: "Client visit - Acme", date: "2024-03-15", location: "Acme HQ" },
-      { id: "3", name: "(No title)", date: "2024-12-31", location: null },
+      { id: "1", name: "Client visit - Acme", date: "2024-03-15", start: "2024-03-15T14:00:00.000Z", location: "Acme HQ" },
+      { id: "3", name: "(No title)", date: "2024-12-31", start: null, location: null },
     ]);
     const firstUrl = new URL(String(fetchFn.mock.calls[0][0]));
     expect(firstUrl.searchParams.get("timeMin")).toBe("2023-12-31T00:00:00Z");

@@ -17,12 +17,23 @@ function appWith(eventRepository: EventRepository, baseAddress: string | null = 
 
 describe("GET /api/events", () => {
   const repository = new InMemoryEventRepository([
-    { id: "old", name: "Eve", date: "2023-12-31", location: "Acme HQ" },
-    { id: "a", name: "Client visit - Acme", date: "2024-03-15", location: "Acme HQ" },
-    { id: "b", name: "Workshop", date: "2024-06-01", location: null },
-    { id: "c", name: "Review", date: "2024-09-20", location: "Acme HQ" },
-    { id: "new", name: "New Year", date: "2025-01-01", location: "Acme HQ" },
+    { id: "old", name: "Eve", date: "2023-12-31", start: null, location: "Acme HQ" },
+    { id: "a", name: "Client visit - Acme", date: "2024-03-15", start: "2024-03-15T14:30:00.000Z", location: "Acme HQ" },
+    { id: "b", name: "Workshop", date: "2024-06-01", start: null, location: null },
+    { id: "c", name: "Review", date: "2024-09-20", start: null, location: "Acme HQ" },
+    { id: "new", name: "New Year", date: "2025-01-01", start: null, location: "Acme HQ" },
   ]);
+
+  it("includes each event's start time along with its date", async () => {
+    const response = await request(appWith(repository))
+      .get("/api/events")
+      .query({ year: 2024 })
+      .set("Authorization", "Bearer token");
+
+    expect(response.status).toBe(200);
+    expect(response.body.events[0]).toMatchObject({ id: "a", date: "2024-03-15", start: "2024-03-15T14:30:00.000Z" });
+    expect(response.body.events[1]).toMatchObject({ id: "b", date: "2024-06-01", start: null });
+  });
 
   it("returns every event of the year with its date, name and round-trip distance from the base address", async () => {
     const response = await request(appWith(repository))
@@ -42,8 +53,8 @@ describe("GET /api/events", () => {
 
   it("skips events whose location cannot be found and still returns the others", async () => {
     const withUnknown = new InMemoryEventRepository([
-      { id: "u", name: "Unknown", date: "2024-02-01", location: "Atlantis" },
-      { id: "a", name: "Client visit - Acme", date: "2024-03-15", location: "Acme HQ" },
+      { id: "u", name: "Unknown", date: "2024-02-01", start: null, location: "Atlantis" },
+      { id: "a", name: "Client visit - Acme", date: "2024-03-15", start: null, location: "Acme HQ" },
     ]);
     const response = await request(appWith(withUnknown))
       .get("/api/events")

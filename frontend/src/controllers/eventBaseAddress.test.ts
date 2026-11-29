@@ -2,7 +2,7 @@ import type { EventWithMiles } from "../models/event";
 import { baseAddressChoices, withEventBaseAddress } from "./eventBaseAddress";
 
 const event = (id: string): EventWithMiles => ({
-  id, name: id, date: "2024-01-01", location: "X", baseAddress: "Home", distanceMeters: null, miles: null,
+  id, name: id, date: "2024-01-01", start: null, location: "X", baseAddress: "Home", distanceMeters: null, miles: null,
 });
 
 describe("withEventBaseAddress", () => {

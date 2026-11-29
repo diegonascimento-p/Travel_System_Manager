@@ -4,6 +4,8 @@ export interface EventWithMiles {
   name: string;
   /** Local date of the event, YYYY-MM-DD. */
   date: string;
+  /** Start of the event as an ISO 8601 UTC timestamp; null for all-day events. */
+  start: string | null;
   location: string | null;
   /** The base address the event is measured from (its own, or else the user's saved one); null when neither is set. */
   baseAddress: string | null;

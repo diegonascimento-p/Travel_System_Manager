@@ -79,8 +79,16 @@ function toCalendarEvent(item: GoogleEvent): CalendarEvent | null {
     id: item.id,
     name: item.summary ?? "(No title)",
     date: start.slice(0, 10),
+    start: toUtcTimestamp(item.start?.dateTime),
     location: item.location?.trim() || null,
   };
+}
+
+/** Converts an RFC 3339 `dateTime` (with its offset) to an ISO 8601 UTC timestamp; null when absent or invalid. */
+function toUtcTimestamp(dateTime: string | undefined): string | null {
+  if (!dateTime) return null;
+  const instant = new Date(dateTime);
+  return Number.isNaN(instant.getTime()) ? null : instant.toISOString();
 }
 
 function shiftDate(isoDate: string, days: number): string {

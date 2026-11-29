@@ -20,7 +20,7 @@ function fakeTripsBackend(initial: Trip[] = [], settings: Record<string, unknown
     }
     if (url.pathname === "/api/events") {
       const base = settings.baseAddress as string | null;
-      const event = { id: "e1", name: "Client visit", date: localDate(), location: "Acme HQ", baseAddress: base, distanceMeters: 16_093.44, miles: 10 };
+      const event = { id: "e1", name: "Client visit", date: localDate(), start: null, location: "Acme HQ", baseAddress: base, distanceMeters: 16_093.44, miles: 10 };
       return json(200, { baseAddress: base, baseAddresses: base === null ? [] : [base], events: [event] });
     }
     const id = Number(url.pathname.split("/")[3]);
