@@ -7,6 +7,7 @@ export function tripsRoutes(controller: TripsController): Router {
   router.get("/", controller.list);
   router.post("/", controller.create);
   router.get("/summary", controller.summary);
+  router.get("/export", controller.export);
   router.get("/:id", controller.get);
   router.put("/:id", controller.update);
   router.use(tripsErrorHandler);

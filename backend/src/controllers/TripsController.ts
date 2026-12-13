@@ -15,6 +15,20 @@ export class TripsController {
     await respond(res, next, () => this.service.getMonthlyMileage(String(req.query.month ?? "")));
   };
 
+  export = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      const { from, to, unit } = req.query;
+      const file = await this.service.exportTrips(from, to, unit);
+      res
+        .status(200)
+        .type("text/csv; charset=utf-8")
+        .set("Content-Disposition", `attachment; filename="${file.filename}"`)
+        .send(file.csv);
+    } catch (error) {
+      sendError(res, next, error);
+    }
+  };
+
   get = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     await respond(res, next, () => this.service.getTrip(tripId(req)));
   };
@@ -32,13 +46,17 @@ async function respond(res: Response, next: NextFunction, action: () => Promise<
   try {
     res.status(status).json(await action());
   } catch (error) {
-    if (error instanceof TripValidationError) {
-      res.status(400).json({ error: error.message, fields: error.fields });
-    } else if (error instanceof TripNotFoundError) {
-      res.status(404).json({ error: error.message });
-    } else {
-      next(error);
-    }
+    sendError(res, next, error);
+  }
+}
+
+function sendError(res: Response, next: NextFunction, error: unknown) {
+  if (error instanceof TripValidationError) {
+    res.status(400).json({ error: error.message, fields: error.fields });
+  } else if (error instanceof TripNotFoundError) {
+    res.status(404).json({ error: error.message });
+  } else {
+    next(error);
   }
 }
 
