@@ -29,6 +29,9 @@ calculated with the free OpenStreetMap services (no Google Maps key or Google Cl
   - `GET /api/trips?limit=20&offset=0` – trips newest first, with `total` for paging
   - `GET /api/trips/:id`, `POST /api/trips`, `PUT /api/trips/:id` – read, create, update a trip
     (`date` YYYY-MM-DD, `origin`, `destination`, `distance` in miles, `purpose`; all required)
+  - `GET /api/trips/export?from=YYYY-MM-DD&to=YYYY-MM-DD&unit=miles|kilometers` – a CSV download of the trips
+    dated in the range (both dates included), oldest first, with the columns Date, Start location, End location,
+    Distance (mi or km; miles by default) and Purpose. A range without trips gives the header row only.
   - `GET /api/trips/summary?month=YYYY-MM` – total miles and trip count of a month
 
   Schema changes are versioned SQL files in `backend/migrations/`, applied in order on start.
