@@ -3,6 +3,7 @@ import { Link } from "../router/navigation";
 import { pathFor } from "../router/routes";
 import { defaultTripsServices, type TripsServices } from "../services/tripsApi";
 import { AppShell } from "./AppShell";
+import { TripsExportControl } from "./TripsExportControl";
 import { TripsTable } from "./TripsTable";
 import { Card } from "./ui/Card";
 import { PlusIcon } from "./ui/icons";
@@ -32,6 +33,9 @@ export function TripsListScreen({ page, services = defaultTripsServices }: Props
         </Link>
       }
     >
+      <Card title="Export trips">
+        <TripsExportControl services={services} />
+      </Card>
       <Card title="All trips">
         {data.status === "loading" && <Loading label="Loading trips…" />}
         {data.status === "error" && (

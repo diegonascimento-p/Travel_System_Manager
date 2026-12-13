@@ -34,6 +34,10 @@ export function fakeTripsServices(initial: Trip[] = []) {
       const inMonth = trips.filter((t) => t.date.startsWith(`${month}-`));
       return { month, totalDistance: inMonth.reduce((sum, t) => sum + t.distance, 0), tripCount: inMonth.length };
     }),
+    exportTrips: vi.fn(async (from: string, to: string) => ({
+      filename: `trips_${from}_to_${to}.csv`,
+      blob: new Blob([trips.filter((t) => t.date >= from && t.date <= to).map((t) => t.origin).join("\n")], { type: "text/csv" }),
+    })),
   } satisfies TripsServices & { trips: Trip[] };
   return services;
 }

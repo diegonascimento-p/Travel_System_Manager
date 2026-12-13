@@ -45,6 +45,13 @@ export class SqliteTripRepository implements TripRepository {
     return row ? toTrip(row) : null;
   }
 
+  async findBetween(from: string, to: string): Promise<Trip[]> {
+    const rows = this.db
+      .prepare(`SELECT ${TRIP_COLUMNS} FROM trips WHERE date BETWEEN ? AND ? ORDER BY date ASC, id ASC`)
+      .all(from, to);
+    return rows.map(toTrip);
+  }
+
   async summarizeBetween(from: string, to: string): Promise<{ totalDistance: number; tripCount: number }> {
     const row = this.db
       .prepare(

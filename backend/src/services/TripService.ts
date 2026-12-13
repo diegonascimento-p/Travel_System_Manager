@@ -1,6 +1,7 @@
 import type { MonthlyMileage, Trip, TripPage } from "../models/Trip.js";
 import type { TripRepository } from "../repositories/TripRepository.js";
-import { type FieldErrors, monthBounds, pageParams, roundDistance, validateTripInput } from "./tripRules.js";
+import { buildTripsCsv, parseDistanceUnit } from "./tripsCsv.js";
+import { type FieldErrors, isIsoDate, monthBounds, pageParams, roundDistance, validateTripInput } from "./tripRules.js";
 
 /** The request was invalid; `fields` holds a message per invalid trip field, when relevant. */
 export class TripValidationError extends Error {
@@ -43,6 +44,16 @@ export class TripService {
     const trip = await this.trips.update(id, validTrip(raw));
     if (!trip) throw new TripNotFoundError(id);
     return trip;
+  }
+
+  /** The trips dated from..to (inclusive, YYYY-MM-DD) as a CSV file, with the distances in the unit. */
+  async exportTrips(from: unknown, to: unknown, unit?: unknown): Promise<{ filename: string; csv: string }> {
+    if (!isIsoDate(from) || !isIsoDate(to)) throw new TripValidationError("from and to must be dates formatted YYYY-MM-DD");
+    if (from > to) throw new TripValidationError("from must not be after to");
+    const distanceUnit = parseDistanceUnit(unit);
+    if (!distanceUnit) throw new TripValidationError("unit must be miles or kilometers");
+    const trips = await this.trips.findBetween(from, to);
+    return { filename: `trips_${from}_to_${to}.csv`, csv: buildTripsCsv(trips, distanceUnit) };
   }
 
   /** Total miles of the trips dated in a YYYY-MM month. */
